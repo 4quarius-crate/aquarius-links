@@ -46,6 +46,13 @@ button:disabled{opacity:.5}
 #say{position:absolute;top:10px;left:50%;translate:-50% 0;background:var(--rice);color:var(--ink);padding:4px 14px;border-radius:20px;white-space:nowrap}
 #msg{min-height:3.1em;text-align:center;display:grid;place-content:center}
 #msg .big{font-size:24px}
+#role{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:20px;pointer-events:none;background:var(--red);color:var(--rice);animation:pop .3s ease-out}
+#role.hashi{background:var(--gold);color:var(--ink)}
+#role svg{height:min(30vh,230px)}
+#role .who{font-size:22px}
+#role .big{font-size:clamp(120px,42vw,200px);line-height:1}
+#role .do{font-size:21px}
+@keyframes pop{from{opacity:0;transform:scale(1.15)}}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .row button{font-size:15px;padding:0 4px}
 </style>
@@ -80,6 +87,12 @@ button:disabled{opacity:.5}
 <div id="say" hidden></div>
 </div>
 <div id="msg" aria-live="polite"></div>
+<div id="role" role="status" hidden>
+  <div class="who"></div>
+  <svg id="imochi" viewBox="-60 -56 120 96" aria-hidden="true"><use href="#mb"/></svg>
+  <svg id="ihashi" viewBox="-60 -56 120 166" aria-hidden="true"><use href="#hb"/></svg>
+  <div class="big"></div><div class="do"></div>
+</div>
 
 <section id="home" style="display:grid;gap:12px">
   <p style="text-align:center">箸で突くか、餅でよけるか。相手の動きが見えるのは最後の1秒まで。</p>
@@ -109,10 +122,10 @@ button:disabled{opacity:.5}
 <script>
 {
 const $=i=>document.getElementById(i),X=[60,180,300];
-const LIVE=3000,COVER=1000,REVEAL=2700,INTRO=2400;
+const LIVE=3000,COVER=1000,REVEAL=2700,INTRO=2800;
 const EMO=['ここだよ〜','へへん','ビビってる？'];
 const FACE={calm:'M-17-14v5M17-14v5M-7 2Q0 8 7 2',smug:'M-23-13q6-6 12 0M11-13q6-6 12 0M-9 0Q2 10 10-1',hit:'M-22-17l10 6-10 6M22-17l-10 6 10 6M-5 5a5 5 0 1 0 10 0 5 5 0 1 0-10 0'};
-$('plates').innerHTML=X.map((x,i)=>`<g><ellipse cx="${x}" cy="262" rx="54" ry="16" fill="#7d180c"/><ellipse cx="${x}" cy="256" rx="54" ry="16" fill="#f5e6d0"/><ellipse cx="${x}" cy="255" rx="38" ry="9" fill="#dcc5a5"/><g id="pin${i}" opacity="0"><path d="M${x} 280l9 12h-18z" fill="#ffcf4a"/><text x="${x}" y="310" text-anchor="middle" font-size="16" fill="#ffcf4a">あなた</text></g></g>`).join('');
+$('plates').innerHTML=X.map((x,i)=>`<g><ellipse cx="${x}" cy="262" rx="54" ry="16" fill="#7d180c"/><ellipse cx="${x}" cy="256" rx="54" ry="16" fill="#f5e6d0"/><ellipse cx="${x}" cy="255" rx="38" ry="9" fill="#dcc5a5"/><g id="pin${i}" opacity="0"><path d="M${x} 280l9 12h-18z" fill="#ffcf4a"/><text x="${x}" y="310" text-anchor="middle" font-size="16" fill="#ffcf4a" class="pt">あなた</text></g></g>`).join('');
 $('taps').innerHTML=X.map((x,i)=>`<rect class="lane" data-l="${i}" x="${i*120}" width="120" height="330" fill="transparent"/>`).join('');
 $('emo').innerHTML=EMO.map((t,i)=>`<button class="sub" data-e="${i}">${t}</button>`).join('');
 $('face').setAttribute('d',FACE.smug);
@@ -156,11 +169,19 @@ function show(m){mode=m;
 function text(big,small=''){const k=big+'|'+small;if($('msg').dataset.k===k)return;$('msg').dataset.k=k;
   $('msg').replaceChildren(...[[big,'big'],[small,'']].filter(a=>a[0]).map(([t,c])=>{const e=document.createElement('div');e.textContent=t;e.className=c;return e}))}
 function reset(){if(net){const n=net;net=null;n.close()}me={id:uid,rd:0};op=null;opAt=0;cur='';gone=false;emoSeen=''}
-function quit(why=''){reset();show('home');text('',why);mochi(1);hashi(1);$('steam').classList.remove('on');$('hb').classList.remove('stab');$('face').setAttribute('d',FACE.smug);$('say').hidden=true;pin(-1)}
+function quit(why=''){reset();show('home');text('',why);mochi(1);hashi(1);$('steam').classList.remove('on');$('hb').classList.remove('stab');$('face').setAttribute('d',FACE.smug);$('say').hidden=true;pin(-1);role(false)}
 const mochi=l=>$('mochi').style.transform=`translate(${X[l]}px,232px)`;
 const hashi=l=>$('hashi').style.transform=`translate(${X[l]}px,0)`;
 const pin=l=>X.forEach((_,i)=>$('pin'+i).setAttribute('opacity',i===l?1:0));
 
+function role(on,iHashi,r){
+  const o=$('role');if(o.hidden!==!on){
+    if(on){o.className=iHashi?'hashi':'';$('ihashi').style.display=iHashi?'':'none';$('imochi').style.display=iHashi?'none':'';
+      o.querySelector('.who').textContent=r===0?'あなたは':r<10?'交代！ 次のあなたは':'延長！ あなたは';
+      o.querySelector('.big').textContent=iHashi?'箸':'餅';
+      o.querySelector('.do').textContent=iHashi?'餅がいる皿を突け！':'箸をだましてよけろ！'}
+    o.hidden=!on}
+}
 function choose(l){
   const g=G();if(mode!=='play'||!g||g.st||locked||cur!==g.m+':'+g.r)return;
   const e=Date.now()-t0;if(e>=LIVE+COVER)return;
@@ -188,6 +209,8 @@ function step(){
   $('s0').textContent=s[a];$('s1').textContent=s[1-a];
   $('r0').textContent='あなた（'+(iHashi?'箸':'餅')+'）';$('r1').textContent=(net.cpu?'CPU':'相手')+'（'+(iHashi?'餅':'箸')+'）';
   $('rnd').textContent=g.r<10?(g.r+1)+' / 10':'延長 '+(g.r-9);
+  document.querySelectorAll('.pt').forEach(t=>{const w=iHashi?'あなた（箸）':'あなた（餅）';if(t.textContent!==w)t.textContent=w});
+  role(big&&!done&&e<0,iHashi,g.r);
   const cover=!done&&e>=LIVE;
   $('steam').classList.toggle('on',cover);
   if(done){
@@ -204,7 +227,7 @@ function step(){
     $('bar').firstChild.style.transform=`scaleX(${Math.max(0,Math.min(1,1-e/(LIVE+COVER)))})`;
     if(gone)text('通信を待っています');
     else if(e<0)text(iHashi?'箸役':'餅役',iHashi?'餅がいる皿を突け':'箸をだましてよけろ');
-    else if(e<LIVE)text('',iHashi?'皿をタップ。相手にも見えています':'皿をタップ。相手にも見えています');
+    else if(e<LIVE)text('',iHashi?'突く皿をタップ。相手にも見えています':'逃げる皿をタップ。相手にも見えています');
     else if(e<LIVE+COVER)text('湯気の中で決めろ！');
     else text('せーの…');
   }
