@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>もち突き一騎打ち</title>
+<meta name="claude:search" content="1対1のリアルタイム対戦ブラウザゲーム。箸役と餅役に分かれ、左・中・右の皿で動きを見せ合い、最後の1秒だけ湯気で隠れて読み合う。朱色の膳に白い餅のキャラクターが描かれた画面。合言葉での通信対戦とCPU練習がある。じゃんけん風の心理戦ゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--red:#c7301c;--deep:#8f1d10;--ink:#241210;--rice:#fffaf0;--gold:#ffcf4a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--red);color:var(--rice);font:700 16px/1.55 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;color-scheme:light}
+main{max-width:520px;min-height:100%;margin:auto;padding:14px 16px 20px;display:flex;flex-direction:column;gap:10px}
+h1,h2,.big{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,9.5vw,46px);text-align:center}
+p{margin:0}
+[hidden]{display:none!important}
+button,input{font:inherit;min-height:52px;border-radius:14px;border:0;width:100%}
+button{background:var(--rice);color:var(--ink);box-shadow:0 4px 0 var(--deep);cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--deep)}
+button.sub{background:var(--deep);color:var(--rice);box-shadow:none}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+#score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center}
+#score b{display:block;font:400 34px/1 "Dela Gothic One",sans-serif}
+#score span{font-size:14px}
+#bar{height:10px;border-radius:9px;background:var(--deep);overflow:hidden}
+#bar i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left}
+#stage{position:relative}
+#stage svg{display:block;width:100%;max-height:56vh;border-radius:22px;background:var(--ink);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.mv{transition:transform .13s ease-out}
+#steam{opacity:0;transition:opacity .15s}
+#steam.on{opacity:1}
+.stab{animation:stab .45s ease-in both}
+@keyframes stab{0%{translate:0 0}45%{translate:0 -34px}100%{translate:0 116px}}
+.bob{animation:bob 1.1s ease-in-out infinite alternate}
+@keyframes bob{to{translate:0 -5px}}
+.lane{cursor:pointer}
+#say{position:absolute;top:10px;left:50%;translate:-50% 0;background:var(--rice);color:var(--ink);padding:4px 14px;border-radius:20px;white-space:nowrap}
+#msg{min-height:3.1em;text-align:center;display:grid;place-content:center}
+#msg .big{font-size:24px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.row button{font-size:15px;padding:0 4px}
+</style>
+<h1 id="title">もち突き一騎打ち</h1>
+<div id="score" hidden>
+  <div><span id="r0">あなた</span><b id="s0">0</b></div>
+  <span id="rnd"></span>
+  <div><span id="r1">相手</span><b id="s1">0</b></div>
+</div>
+<div id="bar" hidden><i></i></div>
+<div id="stage">
+<svg viewBox="0 0 360 330" role="img" aria-label="三枚の皿と餅と箸">
+  <rect width="360" height="330" fill="#241210"/>
+  <circle cx="180" cy="120" r="150" fill="#3a1c17"/>
+  <path d="M0 238Q180 214 360 238V330H0Z" fill="#a82513"/><path d="M0 238Q180 214 360 238v9Q180 223 0 247Z" fill="#e4573f"/>
+  <g id="plates"></g>
+  <g id="mochi" class="mv" style="transform:translate(180px,232px)"><g id="mb" class="bob">
+    <ellipse cx="0" cy="22" rx="47" ry="9" fill="#24121033"/>
+    <path d="M-46 8C-48-26-26-46 2-46S50-24 46 8C44 26-44 26-46 8Z" fill="#fffaf0"/>
+    <path d="M46 8C44 26-44 26-46 8-45 2-46-3-44-9-34 10 30 12 45-7 47-2 46 3 46 8Z" fill="#ead9c0"/>
+    <path d="M-28-24Q-16-39 2-39" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="-27" cy="-3" rx="7" ry="4.5" fill="#ff9c8a"/><ellipse cx="27" cy="-3" rx="7" ry="4.5" fill="#ff9c8a"/>
+    <path id="face" fill="none" stroke="#241210" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g></g>
+  <g id="hashi" class="mv" style="transform:translate(180px,0)"><g id="hb">
+    <path d="M-13-120-5 104-1 104-1-120Z" fill="#e8a33c"/><path d="M13-120 5 104 1 104 1-120Z" fill="#c67c1e"/>
+    <path d="M-12-20-9 30-1 30-1-20ZM12-20 9 30 1 30 1-20Z" fill="#c7301c"/></g></g>
+  <g id="steam"><g fill="#f3e6dc"><circle cx="30" cy="180" r="62"/><circle cx="105" cy="160" r="72"/><circle cx="190" cy="166" r="76"/><circle cx="275" cy="158" r="72"/><circle cx="340" cy="184" r="60"/><circle cx="60" cy="90" r="66"/><circle cx="160" cy="72" r="74"/><circle cx="260" cy="76" r="72"/><circle cx="340" cy="90" r="56"/><rect y="150" width="360" height="80"/><circle cx="10" cy="226" r="34"/><circle cx="62" cy="234" r="34"/><circle cx="118" cy="226" r="34"/><circle cx="180" cy="236" r="34"/><circle cx="240" cy="226" r="34"/><circle cx="298" cy="235" r="34"/><circle cx="350" cy="226" r="34"/><rect width="360" height="150"/></g>
+    <text x="180" y="150" text-anchor="middle" font-size="30" fill="#8f1d10" font-family="Dela Gothic One,sans-serif">いま変えてもOK</text></g>
+  <g id="taps"></g>
+</svg>
+<div id="say" hidden></div>
+</div>
+<div id="msg" aria-live="polite"></div>
+
+<section id="home" style="display:grid;gap:12px">
+  <p style="text-align:center">箸で突くか、餅でよけるか。相手の動きが見えるのは最後の1秒まで。</p>
+  <button id="bhost">部屋を作る</button>
+  <form id="fjoin" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="合言葉 5けた" aria-label="合言葉" style="background:var(--rice);color:var(--ink);text-align:center">
+    <button id="bjoin">部屋に入る</button>
+  </form>
+  <button id="bcpu" class="sub">CPUと練習する</button>
+  <div style="background:var(--deep);border-radius:14px;padding:14px 16px;font-weight:500">
+    <h2 style="font-size:18px;margin-bottom:6px">ルール</h2>
+    <p>箸役は餅を突いたら2点。</p>
+    <p>餅役は、湯気の直前に見せた皿を突かせてよけたら1点。</p>
+    <p>5回ずつ突いて交代。同点なら延長します。</p>
+  </div>
+</section>
+<section id="wait" hidden style="display:grid;gap:12px;text-align:center">
+  <p id="wmsg"></p><p id="wcode" class="big" style="font-size:56px;letter-spacing:.08em;user-select:all;-webkit-user-select:all"></p>
+  <button id="bcopy">合言葉をコピー</button><button class="sub" id="bquit1">やめる</button>
+</section>
+<section id="play" hidden style="display:grid;gap:10px">
+  <div class="row" id="emo"></div>
+  <button id="bagain" hidden>もう1回</button>
+  <button id="bquit2" class="sub">終了する</button>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),X=[60,180,300];
+const LIVE=3000,COVER=1000,REVEAL=2700,INTRO=2400;
+const EMO=['ここだよ〜','へへん','ビビってる？'];
+const FACE={calm:'M-17-14v5M17-14v5M-7 2Q0 8 7 2',smug:'M-23-13q6-6 12 0M11-13q6-6 12 0M-9 0Q2 10 10-1',hit:'M-22-17l10 6-10 6M22-17l-10 6 10 6M-5 5a5 5 0 1 0 10 0 5 5 0 1 0-10 0'};
+$('plates').innerHTML=X.map((x,i)=>`<g><ellipse cx="${x}" cy="262" rx="54" ry="16" fill="#7d180c"/><ellipse cx="${x}" cy="256" rx="54" ry="16" fill="#f5e6d0"/><ellipse cx="${x}" cy="255" rx="38" ry="9" fill="#dcc5a5"/><g id="pin${i}" opacity="0"><path d="M${x} 280l9 12h-18z" fill="#ffcf4a"/><text x="${x}" y="310" text-anchor="middle" font-size="16" fill="#ffcf4a">あなた</text></g></g>`).join('');
+$('taps').innerHTML=X.map((x,i)=>`<rect class="lane" data-l="${i}" x="${i*120}" width="120" height="330" fill="transparent"/>`).join('');
+$('emo').innerHTML=EMO.map((t,i)=>`<button class="sub" data-e="${i}">${t}</button>`).join('');
+$('face').setAttribute('d',FACE.smug);
+
+/* ---- ルール（純粋関数） ---- */
+// hist: [餅の最終, 箸の最終, 餅が見せていた皿]
+const hostHashi=(r,m)=>((r<10?r<5:r%2===0)?1:0)!==m%2;
+const points=h=>h[0]===h[1]?[2,0]:(h[1]===h[2]?[0,1]:[0,0]); // [箸,餅]
+function score(hist,m){const s=[0,0];hist.forEach((h,r)=>{const p=points(h),a=hostHashi(r,m)?0:1;s[a]+=p[0];s[1-a]+=p[1]});return s}
+function over(hist,m){const n=hist.length,s=score(hist,m);return n>=14||(n>=10&&n%2===0&&s[0]!==s[1])}
+
+/* ---- 状態 ---- */
+const uid=Math.random().toString(36).slice(2,10);
+let net=null,host=false,me={},op=null,opAt=0,cur='',t0=0,lane=1,shown=1,locked=false,rt=0,emoSeen='',sayT=0,mode='home',gone=false;
+const ln=x=>x===0||x===1||x===2?x:1;
+const int=x=>Number.isInteger(x)&&x>=0&&x<1e6?x:0;
+function clean(s){ // 相手から届く値は信用しない
+  if(!s||typeof s!=='object')return null;
+  const o={id:String(s.id||'').slice(0,12),to:String(s.to||'').slice(0,12),h:!!s.h,rd:int(s.rd)};
+  if(s.v)o.v={k:String(s.v.k),l:ln(s.v.l)};
+  if(s.k)o.k={k:String(s.k.k),l:ln(s.k.l),s:ln(s.k.s)};
+  if(s.e)o.e={i:ln(s.e.i),n:int(s.e.n)};
+  if(s.g)o.g={m:int(s.g.m),r:int(s.g.r),st:s.g.st?1:0,hist:(Array.isArray(s.g.hist)?s.g.hist:[]).slice(0,14).map(h=>[ln(h?.[0]),ln(h?.[1]),ln(h?.[2])])};
+  return o;
+}
+function put(p){Object.assign(me,p);net&&net.send(me)}
+const G=()=>host?me.g:op&&op.g;
+function heard(raw){
+  const s=clean(raw);if(!s)return;
+  if(host){if(me.to&&s.id!==me.to)return;
+    if(!me.to)put({to:s.id,g:{m:0,r:0,st:0,hist:[]}})}
+  else{if(!s.h)return;if(s.to&&s.to!==uid){quit('その部屋は満員です');return}}
+  op=s;opAt=Date.now();gone=false;
+  if(G()&&mode!=='play')show('play');
+}
+function show(m){mode=m;
+  $('home').hidden=m!=='home';$('home').style.display=m==='home'?'grid':'none';
+  for(const i of['wait','play']){$(i).hidden=m!==i;$(i).style.display=m===i?'grid':'none'}
+  $('title').hidden=m==='play';$('score').hidden=$('bar').hidden=m!=='play';$('stage').hidden=m==='wait';
+}
+function text(big,small=''){const k=big+'|'+small;if($('msg').dataset.k===k)return;$('msg').dataset.k=k;
+  $('msg').replaceChildren(...[[big,'big'],[small,'']].filter(a=>a[0]).map(([t,c])=>{const e=document.createElement('div');e.textContent=t;e.className=c;return e}))}
+function reset(){if(net){const n=net;net=null;n.close()}me={id:uid,rd:0};op=null;opAt=0;cur='';gone=false;emoSeen=''}
+function quit(why=''){reset();show('home');text('',why);mochi(1);hashi(1);$('steam').classList.remove('on');$('hb').classList.remove('stab');$('face').setAttribute('d',FACE.smug);$('say').hidden=true;pin(-1)}
+const mochi=l=>$('mochi').style.transform=`translate(${X[l]}px,232px)`;
+const hashi=l=>$('hashi').style.transform=`translate(${X[l]}px,0)`;
+const pin=l=>X.forEach((_,i)=>$('pin'+i).setAttribute('opacity',i===l?1:0));
+
+function choose(l){
+  const g=G();if(mode!=='play'||!g||g.st||locked||cur!==g.m+':'+g.r)return;
+  const e=Date.now()-t0;if(e>=LIVE+COVER)return;
+  lane=l;if(e<LIVE)put({v:{k:cur,l}});
+}
+function step(){
+  if(mode!=='play'||!net)return;
+  const g=G();if(!g)return;const now=Date.now();
+  // 接続の見張り
+  if(!net.cpu){const q=now-opAt;gone=q>6000;if(q>25000){quit('相手との接続が切れました');return}}
+  const key=g.m+':'+g.r,big=[0,5].includes(g.r)||g.r>=10;
+  if(key!==cur){cur=key;t0=now+(big?INTRO:500);lane=shown=1;locked=false;rt=0;$('hb').classList.remove('stab');put({v:{k:key,l:1}})}
+  const e=now-t0,done=g.hist.length>g.r,iHashi=hostHashi(g.r,g.m)===host;
+  if(e<LIVE)shown=lane;
+  if(!done&&e>=LIVE+COVER&&!locked){locked=true;put({k:{k:key,l:lane,s:shown}})}
+  if(host&&!done&&locked){
+    const k=op.k&&op.k.k===key?op.k:null;
+    if(k||e>LIVE+COVER+5000){
+      const o=k||{l:op.v&&op.v.k===key?op.v.l:1},ol=o.l,os=o.s??ol;
+      put({g:{...g,hist:[...g.hist,iHashi?[ol,lane,os]:[lane,ol,shown]]}});
+    }
+  }
+  const ov=op.v&&op.v.k===key?op.v.l:1;
+  const sh=done&&rt&&now-rt>420?g.hist.slice(0,g.r+1):g.hist.slice(0,g.r),s=score(sh,g.m),a=host?0:1;
+  $('s0').textContent=s[a];$('s1').textContent=s[1-a];
+  $('r0').textContent='あなた（'+(iHashi?'箸':'餅')+'）';$('r1').textContent=(net.cpu?'CPU':'相手')+'（'+(iHashi?'餅':'箸')+'）';
+  $('rnd').textContent=g.r<10?(g.r+1)+' / 10':'延長 '+(g.r-9);
+  const cover=!done&&e>=LIVE;
+  $('steam').classList.toggle('on',cover);
+  if(done){
+    const h=g.hist[g.r],p=points(h);
+    if(!rt){rt=now;$('hb').classList.add('stab')}
+    mochi(h[0]);hashi(h[1]);pin(iHashi?h[1]:h[0]);$('bar').firstChild.style.transform='scaleX(0)';
+    if(now-rt>420){
+      $('face').setAttribute('d',p[0]?FACE.hit:FACE.smug);
+      if(g.st){const d=s[a]-s[1-a];text(d>0?'あなたの勝ち！':d<0?'あなたの負け':'引き分け',me.rd>g.m?'相手の返事を待っています':op.rd>g.m?'相手がもう1回やりたがっています':'')}
+      else text(p[0]?(iHashi?'突いた！ +2点':'突かれた… 相手に2点'):p[1]?(iHashi?'だまされた… 相手に1点':'だまし成功！ +1点'):(iHashi?'はずれ':'よけた！'));
+    }
+  }else{
+    mochi(iHashi?ov:lane);hashi(iHashi?lane:ov);pin(lane);$('face').setAttribute('d',FACE.calm);
+    $('bar').firstChild.style.transform=`scaleX(${Math.max(0,Math.min(1,1-e/(LIVE+COVER)))})`;
+    if(gone)text('通信を待っています');
+    else if(e<0)text(iHashi?'箸役':'餅役',iHashi?'餅がいる皿を突け':'箸をだましてよけろ');
+    else if(e<LIVE)text('',iHashi?'皿をタップ。相手にも見えています':'皿をタップ。相手にも見えています');
+    else if(e<LIVE+COVER)text('湯気の中で決めろ！');
+    else text('せーの…');
+  }
+  if(host&&done&&rt&&now-rt>REVEAL&&!g.st)put({g:over(g.hist,g.m)?{...g,st:1}:{...g,r:g.r+1}});
+  if(host&&g.st&&me.rd===g.m+1&&op.rd===g.m+1)put({g:{m:g.m+1,r:0,st:0,hist:[]}});
+  $('bagain').hidden=!g.st;$('bagain').disabled=me.rd>g.m;
+  if(op.e){const k=op.e.n+'';if(k!==emoSeen){emoSeen=k;$('say').textContent=(net.cpu?'CPU':'相手')+'「'+EMO[op.e.i]+'」';$('say').hidden=false;sayT=now}}
+  if(now-sayT>1600)$('say').hidden=true;
+}
+setInterval(step,50);
+setInterval(()=>{if(net&&net.beat)net.send(me)},2000);
+
+/* ---- CPU ---- */
+function cpuNet(){
+  const s={id:'cpu',rd:0},past=[1,1,1];let k='',l=1,next=0,n=0;
+  const rnd=()=>Math.floor(Math.random()*3);
+  const guess=()=>{let x=Math.random()*(past[0]+past[1]+past[2]),i=0;while((x-=past[i])>0&&i<2)i++;return i};
+  const say=()=>heard(s);
+  const t=setInterval(()=>{const g=me.g;if(!g)return;const key=g.m+':'+g.r,now=Date.now();
+    if(g.st){if(me.rd>g.m&&s.rd<=g.m){s.rd=g.m+1;say()}return}
+    if(cur!==key)return;const e=now-t0;
+    if(k!==key){k=key;l=1;next=0;s.v={k,l};say();return}
+    if(e>0&&e<LIVE&&now>next){next=now+300+Math.random()*700;l=rnd();s.v={k,l};if(Math.random()<.1)s.e={i:rnd(),n:++n};say()}
+    if(e>=LIVE+COVER&&(!s.k||s.k.k!==key)){
+      const hashiCpu=!hostHashi(g.r,g.m);let f; // CPUはプレイヤーが見せた皿と過去のクセだけで決める
+      if(hashiCpu)f=Math.random()<.35?shown:guess();
+      else{const av=guess();f=Math.random()<.35?l:(av+1+Math.floor(Math.random()*2))%3}
+      s.k={k:key,l:f,s:l};say();past[lane]+=1.5}
+  },60);
+  return{cpu:true,send(){},close(){clearInterval(t)}};
+}
+
+/* ---- 通信1：Claudeのアーティファクト内 ---- */
+async function roomNet(code){
+  const room=await Promise.race([window.claude.use('room'),new Promise(r=>setTimeout(()=>r(null),15000))]);
+  if(!room)throw Error('この画面では通信対戦が使えません。Claudeにログインして開いてください');
+  const r=await room.join('mochi-'+code);let last=me;
+  const off=r.onPeers(c=>{for(const p of c.peers)if(!p.sameTab&&p.presence.s){const s=p.presence.s;
+    if(!host&&!s.h)continue;heard(s)}},()=>{});
+  const beat=setInterval(()=>{r.presence({s:last,t:Date.now()}).catch(()=>{})},1500);
+  return{send(m){last=m;r.presence({s:JSON.parse(JSON.stringify(m))}).catch(()=>{})},close(){clearInterval(beat);off();r.leave().catch(()=>{})}};
+}
+/* ---- 通信2：ふつうのWebページ（PeerJS / WebRTC） ---- */
+function lib(){return window.Peer?Promise.resolve():new Promise((ok,ng)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>ng(Error('通信の準備に失敗しました。電波を確認してください'));document.head.append(s)})}
+async function peerNet(code){
+  await lib();const id='mochitsuki-duel-'+code;
+  return new Promise((ok,ng)=>{
+    const peer=host?new Peer(id,window.PEER_OPTS):new Peer(window.PEER_OPTS);let c=null,last=me,closed=false,opened=false;
+    const api={beat:true,send(m){last=m;if(c&&c.open)c.send(m)},close(){closed=true;clearInterval(re);peer.destroy()}};
+    const wire=x=>{x.on('open',()=>{if(host||c===x)x.send(last)});
+      x.on('data',d=>{if(closed)return;
+        if(host){const who=String(d&&d.id||'').slice(0,12);if(me.to&&who!==me.to){x.send(last);return}c=x}
+        else if(c!==x)return;
+        heard(d)})};
+    const dial=()=>{if(closed||peer.disconnected||peer.destroyed)return;const old=c;c=peer.connect(id,{reliable:true,serialization:'json'});wire(c);if(old)old.close()};
+    const re=setInterval(()=>{if(closed)return;if(peer.disconnected&&!peer.destroyed)peer.reconnect();else if(!host&&opened&&opAt&&Date.now()-opAt>6000)dial()},4000);
+    peer.on('open',()=>{if(opened)return;opened=true;if(!host)dial();ok(api)});
+    peer.on('connection',wire);
+    peer.on('error',er=>{
+      if(!opened){api.close();ng(er.type==='unavailable-id'?Object.assign(Error(),{taken:true}):Error('通信サーバーにつながりませんでした'))}
+      else if(er.type==='peer-unavailable'&&!opAt&&!closed&&net===api)quit('その合言葉の部屋が見つかりません')});
+  });
+}
+let tryNo=0;
+async function start(asHost,code){
+  reset();const my=++tryNo;host=asHost;me.h=asHost;show('wait');text('');
+  $('wcode').textContent='';$('bcopy').hidden=true;$('wmsg').textContent='つないでいます…';
+  try{
+    let n;
+    for(let i=0;;i++){
+      if(asHost)code=String(10000+Math.floor(Math.random()*90000));
+      try{n=await(window.claude&&window.claude.use?roomNet(code):peerNet(code));break}catch(e){if(!(e.taken&&i<4))throw e}
+    }
+    if(my!==tryNo){n.close();return}
+    net=n;net.send(me);
+    if(mode==='wait'){
+      if(asHost){$('wcode').textContent=code;$('bcopy').hidden=false;$('wmsg').textContent='この合言葉を相手に伝えてください。入ってきたら始まります。';$('bcopy').dataset.c=code;$('bcopy').textContent=window.claude?'合言葉をコピー':'招待リンクを送る'}
+      else{$('wmsg').textContent='相手を探しています…';setTimeout(()=>{if(my===tryNo&&mode==='wait'&&net===n)quit('つながりませんでした。合言葉と電波を確認してください')},20000)}
+    }
+  }catch(e){if(my===tryNo)quit(e.message&&/[ぁ-ん]/.test(e.message)?e.message:'通信に失敗しました。もう一度試してください')}
+}
+
+$('taps').addEventListener('pointerdown',e=>{const l=e.target.dataset.l;if(l)choose(+l)});
+addEventListener('keydown',e=>{if(mode==='play'&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();choose(Math.max(0,Math.min(2,lane+(e.key==='ArrowLeft'?-1:1))))}});
+let en=0;$('emo').addEventListener('click',e=>{const i=e.target.dataset.e;if(i)put({e:{i:+i,n:++en}})});
+$('bhost').onclick=()=>start(true);
+$('fjoin').onsubmit=e=>{e.preventDefault();const c=$('code').value.normalize('NFKC').replace(/\D/g,'');if(c.length!==5){text('','合言葉は5けたの数字です');return}start(false,c)};
+$('bcpu').onclick=()=>{tryNo++;reset();host=true;text('');net=cpuNet();me.to='cpu';me.g={m:0,r:0,st:0,hist:[]};heard({id:'cpu',rd:0})};
+$('bagain').onclick=()=>put({rd:G().m+1});
+$('bquit1').onclick=$('bquit2').onclick=()=>{tryNo++;quit()};
+$('bcopy').onclick=async()=>{const c=$('bcopy').dataset.c,url=location.href.split('#')[0]+'#'+c;
+  if(!window.claude&&navigator.share){try{await navigator.share({title:document.title,text:'もち突き一騎打ちで勝負！ 合言葉 '+c,url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(window.claude?c:url);$('bcopy').textContent='コピーしました'}catch{$('bcopy').textContent='合言葉を長押しでコピーしてください'}};
+const hc=location.hash.slice(1);if(/^\d{5}$/.test(hc)){$('code').value=hc;text('','「部屋に入る」を押すと対戦が始まります')}
+}
+</script>
+</body>
+</html>
